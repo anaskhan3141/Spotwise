@@ -5,7 +5,9 @@ resource "random_string" "suffix" {
 }
 
 locals {
-  name = "${var.prefix}-${random_string.suffix.result}"
+  name         = "${var.prefix}-${random_string.suffix.result}"
+  storage_name = "${var.prefix}${random_string.suffix.result}"
+  acr_name     = "${var.prefix}${random_string.suffix.result}"
 }
 
 # ---------------------------------------------------------------- Resource group
@@ -29,6 +31,31 @@ resource "azurerm_subnet" "aks" {
   resource_group_name  = azurerm_resource_group.this.name
   virtual_network_name = azurerm_virtual_network.this.name
   address_prefixes     = ["10.10.0.0/20"]
+}
+
+# ---------------------------------------------------------------- Registry
+resource "azurerm_container_registry" "this" {
+  name                = local.acr_name
+  resource_group_name = azurerm_resource_group.this.name
+  location            = azurerm_resource_group.this.location
+  sku                 = "Basic"
+  tags                = var.tags
+}
+
+# ---------------------------------------------------------------- Queue (Storage Queue: cheapest option)
+resource "azurerm_storage_account" "this" {
+  name                            = local.storage_name
+  resource_group_name             = azurerm_resource_group.this.name
+  location                        = azurerm_resource_group.this.location
+  account_tier                    = "Standard"
+  account_replication_type        = "LRS"
+  allow_nested_items_to_be_public = false
+  tags                            = var.tags
+}
+
+resource "azurerm_storage_queue" "jobs" {
+  name                 = "jobs"
+  storage_account_name = azurerm_storage_account.this.name
 }
 
 # ---------------------------------------------------------------- AKS
@@ -71,4 +98,12 @@ resource "azurerm_kubernetes_cluster" "this" {
   lifecycle {
     ignore_changes = [default_node_pool[0].node_count]
   }
+}
+
+# Let AKS pull from ACR.
+resource "azurerm_role_assignment" "acr_pull" {
+  scope                            = azurerm_container_registry.this.id
+  role_definition_name             = "AcrPull"
+  principal_id                     = azurerm_kubernetes_cluster.this.kubelet_identity[0].object_id
+  skip_service_principal_aad_check = true
 }

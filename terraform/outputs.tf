@@ -5,3 +5,19 @@ output "resource_group" {
 output "aks_name" {
   value = azurerm_kubernetes_cluster.this.name
 }
+
+output "acr_name" {
+  value = azurerm_container_registry.this.name
+}
+
+output "acr_login_server" {
+  value = azurerm_container_registry.this.login_server
+}
+
+output "storage_account" {
+  value = azurerm_storage_account.this.name
+}
+
+output "queue_name" {
+  value = azurerm_storage_queue.jobs.name
+}
