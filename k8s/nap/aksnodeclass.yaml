@@ -1,0 +1,7 @@
+apiVersion: karpenter.azure.com/v1beta1
+kind: AKSNodeClass
+metadata:
+  name: spotwise
+spec:
+  imageFamily: Ubuntu2204
+  osDiskSizeGB: 64

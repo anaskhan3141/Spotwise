@@ -93,6 +93,14 @@ resource "azurerm_kubernetes_cluster" "this" {
     pod_cidr            = "192.168.0.0/16"
   }
 
+  # Node Auto-Provisioning (managed Karpenter).
+  # NOTE: requires a recent azurerm 4.x. If your provider version rejects this block,
+  # enable it once with the CLI instead (see docs/decisions.md, "NAP enablement"):
+  #   az aks update -g <rg> -n <aks> --node-provisioning-mode Auto
+  node_provisioning_profile {
+    mode = "Auto"
+  }
+
   tags = var.tags
 
   lifecycle {
