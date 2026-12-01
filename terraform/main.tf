@@ -8,6 +8,8 @@ locals {
   name         = "${var.prefix}-${random_string.suffix.result}"
   storage_name = "${var.prefix}${random_string.suffix.result}"
   acr_name     = "${var.prefix}${random_string.suffix.result}"
+  app_ns       = "spotwise"
+  app_sa       = "spotwise-app"
 }
 
 # ---------------------------------------------------------------- Resource group
@@ -114,4 +116,50 @@ resource "azurerm_role_assignment" "acr_pull" {
   role_definition_name             = "AcrPull"
   principal_id                     = azurerm_kubernetes_cluster.this.kubelet_identity[0].object_id
   skip_service_principal_aad_check = true
+}
+
+# ---------------------------------------------------------------- Workload Identity: app (api + worker)
+resource "azurerm_user_assigned_identity" "app" {
+  name                = "id-${local.name}-app"
+  location            = azurerm_resource_group.this.location
+  resource_group_name = azurerm_resource_group.this.name
+  tags                = var.tags
+}
+
+resource "azurerm_role_assignment" "app_queue" {
+  scope                = azurerm_storage_account.this.id
+  role_definition_name = "Storage Queue Data Contributor"
+  principal_id         = azurerm_user_assigned_identity.app.principal_id
+}
+
+resource "azurerm_federated_identity_credential" "app" {
+  name                = "fic-app"
+  resource_group_name = azurerm_resource_group.this.name
+  parent_id           = azurerm_user_assigned_identity.app.id
+  audience            = ["api://AzureADTokenExchange"]
+  issuer              = azurerm_kubernetes_cluster.this.oidc_issuer_url
+  subject             = "system:serviceaccount:${local.app_ns}:${local.app_sa}"
+}
+
+# ---------------------------------------------------------------- Workload Identity: KEDA operator (reads queue length)
+resource "azurerm_user_assigned_identity" "keda" {
+  name                = "id-${local.name}-keda"
+  location            = azurerm_resource_group.this.location
+  resource_group_name = azurerm_resource_group.this.name
+  tags                = var.tags
+}
+
+resource "azurerm_role_assignment" "keda_queue" {
+  scope                = azurerm_storage_account.this.id
+  role_definition_name = "Storage Queue Data Reader"
+  principal_id         = azurerm_user_assigned_identity.keda.principal_id
+}
+
+resource "azurerm_federated_identity_credential" "keda" {
+  name                = "fic-keda"
+  resource_group_name = azurerm_resource_group.this.name
+  parent_id           = azurerm_user_assigned_identity.keda.id
+  audience            = ["api://AzureADTokenExchange"]
+  issuer              = azurerm_kubernetes_cluster.this.oidc_issuer_url
+  subject             = "system:serviceaccount:kube-system:keda-operator"
 }

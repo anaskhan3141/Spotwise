@@ -21,3 +21,11 @@ output "storage_account" {
 output "queue_name" {
   value = azurerm_storage_queue.jobs.name
 }
+
+output "app_identity_client_id" {
+  value = azurerm_user_assigned_identity.app.client_id
+}
+
+output "keda_identity_client_id" {
+  value = azurerm_user_assigned_identity.keda.client_id
+}
