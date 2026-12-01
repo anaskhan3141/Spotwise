@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: spotwise
+  labels:
+    app: worker
+spec:
+  # KEDA owns the replica count (0..N). This value only matters for the static baseline.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: spotwise-app
+      nodeSelector:
+        workload-tier: spot
+      # Spot eviction notice on Azure is ~30s: keep jobs short and let the
+      # visibility timeout re-deliver anything interrupted.
+      terminationGracePeriodSeconds: 25
+      containers:
+        - name: worker
+          image: ${ACR_LOGIN_SERVER}/spotwise-worker:latest
+          env:
+            - name: STORAGE_ACCOUNT
+              value: ${STORAGE_ACCOUNT}
+            - name: QUEUE_NAME
+              value: jobs
+            - name: JOB_SECONDS
+              value: "5"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
