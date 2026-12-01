@@ -103,6 +103,11 @@ resource "azurerm_kubernetes_cluster" "this" {
     mode = "Auto"
   }
 
+  # Managed KEDA add-on.
+  workload_autoscaler_profile {
+    keda_enabled = true
+  }
+
   tags = var.tags
 
   lifecycle {

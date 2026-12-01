@@ -1,0 +1,11 @@
+# KEDA authenticates to the Storage Queue with the keda-operator's Workload Identity
+# (federated credential created in terraform/main.tf).
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: azure-queue-auth
+  namespace: spotwise
+spec:
+  podIdentity:
+    provider: azure-workload
+    identityId: ${KEDA_IDENTITY_CLIENT_ID}
