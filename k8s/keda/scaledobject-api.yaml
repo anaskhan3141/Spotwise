@@ -1,0 +1,19 @@
+# API: 1 -> 10 pods on request rate (Prometheus), ~20 req/s per pod.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: api
+  namespace: spotwise
+spec:
+  scaleTargetRef:
+    name: api
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  pollingInterval: 15
+  cooldownPeriod: 90
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://kps-prometheus.monitoring.svc:9090
+        query: sum(rate(http_requests_total{namespace="spotwise",job="api"}[1m]))
+        threshold: "20"

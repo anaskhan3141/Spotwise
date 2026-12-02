@@ -1,0 +1,31 @@
+# kube-prometheus-stack, trimmed for a demo. Pinned to the on-demand-critical pool.
+fullnameOverride: kps
+
+alertmanager:
+  enabled: false
+
+grafana:
+  fullnameOverride: kps-grafana
+  nodeSelector:
+    workload-tier: critical
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    # Pick up ServiceMonitors from any namespace regardless of Helm release label.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    nodeSelector:
+      workload-tier: critical
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+
+prometheusOperator:
+  nodeSelector:
+    workload-tier: critical
+
+kube-state-metrics:
+  nodeSelector:
+    workload-tier: critical

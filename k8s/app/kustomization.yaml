@@ -5,3 +5,4 @@ resources:
   - serviceaccount.yaml
   - api.yaml
   - worker.yaml
+  - servicemonitor.yaml
