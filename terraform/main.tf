@@ -115,6 +115,18 @@ resource "azurerm_kubernetes_cluster" "this" {
   }
 }
 
+# Static on-demand pool, only for the benchmark baseline (baseline_node_count > 0).
+resource "azurerm_kubernetes_cluster_node_pool" "baseline" {
+  count                 = var.baseline_node_count > 0 ? 1 : 0
+  name                  = "baseline"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.this.id
+  vm_size               = var.baseline_vm_size
+  node_count            = var.baseline_node_count
+  vnet_subnet_id        = azurerm_subnet.aks.id
+  node_labels           = { pool = "baseline" }
+  tags                  = var.tags
+}
+
 # Let AKS pull from ACR.
 resource "azurerm_role_assignment" "acr_pull" {
   scope                            = azurerm_container_registry.this.id

@@ -1,0 +1,29 @@
+# Static baseline: same app, fixed replicas, pinned to the static on-demand pool.
+# No KEDA ScaledObjects are applied in this mode.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../app
+patches:
+  - target:
+      kind: Deployment
+      name: api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 6
+      - op: replace
+        path: /spec/template/spec/nodeSelector
+        value:
+          pool: baseline
+  - target:
+      kind: Deployment
+      name: worker
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 20
+      - op: replace
+        path: /spec/template/spec/nodeSelector
+        value:
+          pool: baseline

@@ -26,6 +26,17 @@ variable "system_node_count" {
   default = 2
 }
 
+variable "baseline_node_count" {
+  description = "Static on-demand nodes for the benchmark baseline. 0 = baseline pool not created."
+  type        = number
+  default     = 0
+}
+
+variable "baseline_vm_size" {
+  type    = string
+  default = "Standard_D4s_v5"
+}
+
 variable "tags" {
   type = map(string)
   default = {

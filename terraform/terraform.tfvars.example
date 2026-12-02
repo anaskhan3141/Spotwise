@@ -1,2 +1,5 @@
 subscription_id = "00000000-0000-0000-0000-000000000000"
 location        = "westeurope"
+
+# Set to 3 only when running the static baseline benchmark, then back to 0.
+baseline_node_count = 0
