@@ -55,9 +55,10 @@ resource "azurerm_storage_account" "this" {
   tags                            = var.tags
 }
 
+
 resource "azurerm_storage_queue" "jobs" {
-  name                 = "jobs"
-  storage_account_name = azurerm_storage_account.this.name
+  name               = "jobs"
+  storage_account_id = azurerm_storage_account.this.id
 }
 
 # ---------------------------------------------------------------- AKS
@@ -151,8 +152,7 @@ resource "azurerm_role_assignment" "app_queue" {
 
 resource "azurerm_federated_identity_credential" "app" {
   name                = "fic-app"
-  resource_group_name = azurerm_resource_group.this.name
-  parent_id           = azurerm_user_assigned_identity.app.id
+  user_assigned_identity_id = azurerm_user_assigned_identity.app.id    # and .keda.id in the keda block
   audience            = ["api://AzureADTokenExchange"]
   issuer              = azurerm_kubernetes_cluster.this.oidc_issuer_url
   subject             = "system:serviceaccount:${local.app_ns}:${local.app_sa}"
@@ -174,8 +174,7 @@ resource "azurerm_role_assignment" "keda_queue" {
 
 resource "azurerm_federated_identity_credential" "keda" {
   name                = "fic-keda"
-  resource_group_name = azurerm_resource_group.this.name
-  parent_id           = azurerm_user_assigned_identity.keda.id
+  user_assigned_identity_id = azurerm_user_assigned_identity.app.id   
   audience            = ["api://AzureADTokenExchange"]
   issuer              = azurerm_kubernetes_cluster.this.oidc_issuer_url
   subject             = "system:serviceaccount:kube-system:keda-operator"
